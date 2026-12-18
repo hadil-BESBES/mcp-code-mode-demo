@@ -1,8 +1,22 @@
+<div align="center">
+
 # mcp-code-mode-demo
 
-Side-by-side demo and local benchmark comparing **Mode A (Plain MCP)** vs. **Mode B (Code Mode MCP with [Pydantic Monty](https://github.com/pydantic/monty))** on document-scanning workloads — running **100% locally and free on Ollama** (with optional OpenAI-compatible BYOK support).
+**Plain MCP vs. Code Mode MCP (Pydantic Monty) — Local Ollama Benchmark & Demo**
 
-> Companion repository for the LinkedIn series **TIL with Hadil** on making MCP servers context-efficient, fast, and reliable.
+[![CI](https://github.com/hadil-BESBES/mcp-code-mode-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/hadil-BESBES/mcp-code-mode-demo/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![MCP](https://img.shields.io/badge/MCP-FastMCP-111827?logo=modelcontextprotocol&logoColor=white)](https://modelcontextprotocol.io/)
+[![Pydantic Monty](https://img.shields.io/badge/Sandbox-Pydantic%20Monty-E92063?logo=pydantic&logoColor=white)](https://github.com/pydantic/monty)
+[![Ollama](https://img.shields.io/badge/Local%20LLM-Ollama-000000?logo=ollama&logoColor=white)](https://ollama.com/)
+[![uv](https://img.shields.io/badge/Package-uv-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E)](LICENSE)
+
+[Why Code Mode](#why-code-mode) • [Dataset](#dataset--shared-read-layer) • [Benchmark](#live-local-scaling-benchmark) • [Pydantic Monty](#why-pydantic-monty-instead-of-exec-or-docker) • [Quick Start](#quickstart) • [MCP Clients](#connect-to-claude-desktop-cursor-or-any-mcp-client) • [Project Structure](#project-structure) • [Quality & CI](#development--ci-checks)
+
+</div>
+
+> Companion repository for the LinkedIn series **TIL with Hadil** on making MCP servers context-efficient, fast, and reliable — running **100% locally and free on Ollama** (with optional OpenAI-compatible BYOK support).
 
 ---
 
@@ -25,7 +39,7 @@ When an agent uses **Plain MCP** tools to scan many documents (for example, chec
 
 ---
 
-## Live Local Scaling Benchmark (`10 → 20 → 40` Pages)
+## Live Local Scaling Benchmark
 
 ![Plain MCP vs. Code Mode Scaling](results/scaling_chart.png)
 
