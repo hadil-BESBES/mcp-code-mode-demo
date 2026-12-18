@@ -14,7 +14,14 @@ When an agent uses **Plain MCP** tools to scan many documents (for example, chec
 
 ![Plain MCP vs. Code Mode MCP Architecture](results/architecture.jpg)
 
-Both servers wrap the exact same [`DocumentTools`](src/codemode_demo/tools.py) backend — no hidden body-search shortcuts.
+---
+
+## Dataset & Shared Read Layer
+
+- **Where the data comes from:** The live benchmark uses **25 real 2026 AI PDFs** (~240 MB of English and French industry reports, research papers, and market briefs) kept locally in `data/pdf/` (gitignored so third-party documents never enter Git).
+- **One-time ingestion ([`dataset.py`](src/codemode_demo/dataset.py)):** Running `uv run codemode-ingest --pdf-dir data/pdf --db data/docs.db` extracts text page-by-page with `pymupdf` into SQLite (`data/docs.db`), normalizes whitespace, drops blank/cover pages (<80 chars), and interleaves pages round-robin across all 25 PDFs → **1,236 indexed pages** (~688K estimated tokens) so even the first 10–40 pages span all 25 documents.
+- **Shared read layer (identical for both modes):** Both [`plain_server.py`](src/codemode_demo/plain_server.py) and [`codemode_server.py`](src/codemode_demo/codemode_server.py) wrap the exact same [`DocumentTools`](src/codemode_demo/tools.py) class (`list_pages` metadata-only + `get_page` full body) with no hidden SQL or full-text search shortcut.
+- **Zero-download synthetic fallback:** Anyone cloning the repo without the PDFs can run `uv run codemode-ingest --synthetic` to generate **300 deterministic engineering pages** locally into `data/synthetic.db`.
 
 ---
 
@@ -22,16 +29,27 @@ Both servers wrap the exact same [`DocumentTools`](src/codemode_demo/tools.py) b
 
 ![Plain MCP vs. Code Mode Scaling](results/scaling_chart.png)
 
-Measured locally on **Ollama (`qwen3.5:4b-mtp-q4_K_M`, `num_ctx=49,152`, `think=False`)** scanning an interleaved corpus of **25 real AI PDFs (1,236 indexed pages)** for the bilingual query **`sovereign, souverain, souveraine`**:
+Measured locally on **Ollama (`qwen3.5:4b-mtp-q4_K_M`, `num_ctx=49,152`, `think=False`)** scanning `data/docs.db` for **`sovereign, souverain, souveraine`**:
 
-| Pages Scanned | Mode | Peak Context Tokens | Context Window (`49,152`) | Total Tokens | MCP Calls | Elapsed Time | Recall / Precision |
-| :---: | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| **10** | Plain MCP | 10,223 | 20.8% | 12,978 | 11 | 86.83s | 100% / 100% (2/2) |
-| **10** | **Code Mode (Monty)** | **1,090** (-89.3%) | **2.2%** | **2,158** (-83.4%) | **1** (+11 in Monty) | **19.22s** (-77.9%) | **100% / 100% (2/2)** |
-| **20** | Plain MCP | 18,328 | 37.3% | 22,693 | 21 | 162.38s | 75% / 100% (3/4) |
-| **20** | **Code Mode (Monty)** | **1,271** (-93.1%) | **2.6%** | **2,420** (-89.3%) | **1** (+21 in Monty) | **24.14s** (-85.1%) | **100% / 100% (4/4)** |
-| **40** | Plain MCP | 27,884 | 56.7% | 68,278 | 31 | 281.05s | 60% / 100% (3/5) |
-| **40** | **Code Mode (Monty)** | **1,379** (-95.1%) | **2.8%** | **2,713** (-96.0%) | **1** (+41 in Monty) | **38.46s** (-86.3%) | **100% / 100% (5/5)** |
+| Pages | Peak Context (Plain → Code Mode) | Context Used (`49K`) | Latency | Recall |
+| :---: | :---: | :---: | :---: | :---: |
+| **10** | `10,223` → **`1,090`** (`-89%`) | 20.8% → **2.2%** | 86.8s → **19.2s** | 100% → **100%** |
+| **20** | `18,328` → **`1,271`** (`-93%`) | 37.3% → **2.6%** | 162.4s → **24.1s** | 75% → **100%** |
+| **40** | `27,884` → **`1,379`** (`-95%`) | 56.7% → **2.8%** | 281.1s → **38.5s** | 60% → **100%** |
+
+<details>
+<summary>Full telemetry breakdown (total tokens, MCP vs. Monty calls, precision)</summary>
+
+| Pages | Mode | Total Tokens | MCP Calls | Precision | Matched / Expected |
+| :---: | :--- | ---: | ---: | :---: | :---: |
+| **10** | Plain MCP | 12,978 | 11 | 100% | 2 / 2 |
+| **10** | Code Mode (Monty) | 2,158 | 1 (+11 in Monty) | 100% | 2 / 2 |
+| **20** | Plain MCP | 22,693 | 21 | 100% | 3 / 4 |
+| **20** | Code Mode (Monty) | 2,420 | 1 (+21 in Monty) | 100% | 4 / 4 |
+| **40** | Plain MCP | 68,278 | 31 | 100% | 3 / 5 |
+| **40** | Code Mode (Monty) | 2,713 | 1 (+41 in Monty) | 100% | 5 / 5 |
+
+</details>
 
 ### Key Takeaways
 
