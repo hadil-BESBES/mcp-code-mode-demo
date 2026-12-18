@@ -2,7 +2,7 @@
 
 Side-by-side demo and local benchmark comparing **Mode A (Plain MCP)** vs. **Mode B (Code Mode MCP with [Pydantic Monty](https://github.com/pydantic/monty))** on document-scanning workloads — running **100% locally and free on Ollama** (with optional OpenAI-compatible BYOK support).
 
-> Companion repository for the **TIL with Hadil** series on making MCP servers context-efficient, fast, and reliable.
+> Companion repository for the LinkedIn series **TIL with Hadil** on making MCP servers context-efficient, fast, and reliable.
 
 ---
 
