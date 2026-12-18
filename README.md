@@ -12,25 +12,7 @@ When an agent uses **Plain MCP** tools to scan many documents (for example, chec
 
 **Code Mode** flips the flow: instead of exposing raw per-page tools directly to the LLM, the MCP gateway exposes `list_tools()` and `run_script(code)`. The model writes one short Python script that loops over pages **inside Pydantic Monty's Rust sandbox**, filters in memory, and returns only the matching `page_id`s and short excerpts.
 
-```mermaid
-flowchart LR
-    subgraph A["Mode A: Plain MCP (plain_server.py)"]
-        direction LR
-        LLM_A["Local LLM<br/>(Ollama)"] -- "1x list_pages + N x get_page" --> MCP_A["Plain MCP"]
-        MCP_A -- "Full text of all N pages<br/>floods context window" --> LLM_A
-    end
-
-    subgraph B["Mode B: Code Mode MCP (codemode_server.py)"]
-        direction LR
-        LLM_B["Local LLM<br/>(Ollama)"] -- "1x run_script(code)" --> MCP_B["Code Mode Gateway"]
-        MCP_B --> MONTY["Pydantic Monty Sandbox<br/>(loops & filters in memory)"]
-        MONTY -- "Only matching IDs + excerpts" --> LLM_B
-    end
-
-    TOOLS["Shared DocumentTools Facade<br/>(SQLite: list_pages, get_page)"]
-    MCP_A --> TOOLS
-    MONTY --> TOOLS
-```
+![Plain MCP vs. Code Mode MCP Architecture](results/architecture.jpg)
 
 Both servers wrap the exact same [`DocumentTools`](src/codemode_demo/tools.py) backend — no hidden body-search shortcuts.
 
@@ -191,7 +173,7 @@ Point your MCP client at either server over stdio (using `uv run`):
 │   ├── agent.py              # Async MCPAgent, OllamaBackend, OpenAICompatBackend
 │   ├── benchmark.py          # Live streaming CLI benchmark & --replay viewer
 │   └── chart.py              # Dual-panel SVG/PNG scaling chart generator
-├── results/                  # Saved scaling report (scaling.json) & charts (PNG/SVG)
+├── results/                  # Architecture graphic (JPG), scaling report (JSON), & charts (PNG/SVG)
 └── tests/                    # Offline pytest suite (dataset, servers, Monty safety, agent, repo)
 ```
 
