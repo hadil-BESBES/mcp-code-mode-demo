@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  repo-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify required repository files
+        run: |
+          for file in LICENSE README.md agent.md pyproject.toml .pre-commit-config.yaml .github/workflows/ci.yml; do
+            if [ ! -s "$file" ]; then
+              echo "Missing or empty required file: $file"
+              exit 1
+            fi
+          done
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Check formatting with black
+        run: uv run black --check .
+
+      - name: Check linting with ruff
+        run: uv run ruff check .
+
+      - name: Install betterleaks
+        run: |
+          BETTERLEAKS_VERSION="v1.10.1"
+          URL="https://github.com/betterleaks/betterleaks/releases/download/${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION#v}_linux_x64.tar.gz"
+          curl -sSfL "$URL" | tar -xz
+          sudo mv betterleaks /usr/local/bin/
+          betterleaks --version
+
+      - name: Run betterleaks secret scan
+        run: betterleaks git . -v
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run pytest suite
+        run: uv run pytest -v

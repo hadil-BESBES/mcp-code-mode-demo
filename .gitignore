@@ -1,0 +1,21 @@
+# Local data & PDFs (keep third-party PDFs and SQLite DBs out of Git)
+data/
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & Secrets & OS
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store

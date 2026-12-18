@@ -1,0 +1,211 @@
+# mcp-code-mode-demo
+
+Side-by-side demo and local benchmark comparing **Mode A (Plain MCP)** vs. **Mode B (Code Mode MCP with [Pydantic Monty](https://github.com/pydantic/monty))** on document-scanning workloads — running **100% locally and free on Ollama** (with optional OpenAI-compatible BYOK support).
+
+> Companion repository for the **TIL with Hadil** series on making MCP servers context-efficient, fast, and reliable.
+
+---
+
+## Why Code Mode?
+
+When an agent uses **Plain MCP** tools to scan many documents (for example, checking which pages in a 25-PDF AI corpus mention specific keywords), every `get_page()` response dumps the full document text straight into the LLM's context window. Context grows linearly with page count, local inference slows down, and recall degrades as the prompt fills up.
+
+**Code Mode** flips the flow: instead of exposing raw per-page tools directly to the LLM, the MCP gateway exposes `list_tools()` and `run_script(code)`. The model writes one short Python script that loops over pages **inside Pydantic Monty's Rust sandbox**, filters in memory, and returns only the matching `page_id`s and short excerpts.
+
+```mermaid
+flowchart LR
+    subgraph A["Mode A: Plain MCP (plain_server.py)"]
+        direction LR
+        LLM_A["Local LLM<br/>(Ollama)"] -- "1x list_pages + N x get_page" --> MCP_A["Plain MCP"]
+        MCP_A -- "Full text of all N pages<br/>floods context window" --> LLM_A
+    end
+
+    subgraph B["Mode B: Code Mode MCP (codemode_server.py)"]
+        direction LR
+        LLM_B["Local LLM<br/>(Ollama)"] -- "1x run_script(code)" --> MCP_B["Code Mode Gateway"]
+        MCP_B --> MONTY["Pydantic Monty Sandbox<br/>(loops & filters in memory)"]
+        MONTY -- "Only matching IDs + excerpts" --> LLM_B
+    end
+
+    TOOLS["Shared DocumentTools Facade<br/>(SQLite: list_pages, get_page)"]
+    MCP_A --> TOOLS
+    MONTY --> TOOLS
+```
+
+Both servers wrap the exact same [`DocumentTools`](src/codemode_demo/tools.py) backend — no hidden body-search shortcuts.
+
+---
+
+## Live Local Scaling Benchmark (`10 → 20 → 40` Pages)
+
+![Plain MCP vs. Code Mode Scaling](results/scaling_chart.png)
+
+Measured locally on **Ollama (`qwen3.5:4b-mtp-q4_K_M`, `num_ctx=49,152`, `think=False`)** scanning an interleaved corpus of **25 real AI PDFs (1,236 indexed pages)** for the bilingual query **`sovereign, souverain, souveraine`**:
+
+| Pages Scanned | Mode | Peak Context Tokens | Context Window (`49,152`) | Total Tokens | MCP Calls | Elapsed Time | Recall / Precision |
+| :---: | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **10** | Plain MCP | 10,223 | 20.8% | 12,978 | 11 | 86.83s | 100% / 100% (2/2) |
+| **10** | **Code Mode (Monty)** | **1,090** (-89.3%) | **2.2%** | **2,158** (-83.4%) | **1** (+11 in Monty) | **19.22s** (-77.9%) | **100% / 100% (2/2)** |
+| **20** | Plain MCP | 18,328 | 37.3% | 22,693 | 21 | 162.38s | 75% / 100% (3/4) |
+| **20** | **Code Mode (Monty)** | **1,271** (-93.1%) | **2.6%** | **2,420** (-89.3%) | **1** (+21 in Monty) | **24.14s** (-85.1%) | **100% / 100% (4/4)** |
+| **40** | Plain MCP | 27,884 | 56.7% | 68,278 | 31 | 281.05s | 60% / 100% (3/5) |
+| **40** | **Code Mode (Monty)** | **1,379** (-95.1%) | **2.8%** | **2,713** (-96.0%) | **1** (+41 in Monty) | **38.46s** (-86.3%) | **100% / 100% (5/5)** |
+
+### Key Takeaways
+
+1. **Flat vs. Linear Context Growth:** Plain MCP grew from **10,223 → 27,884** peak tokens (`56.7%` of context, stopping after 30 pages), while Code Mode stayed nearly flat at **1,090 → 1,379** peak tokens (**95.1% smaller** at 40 pages).
+2. **Recall Under Context Pressure:** As Plain MCP's context filled up on a 4B local model, recall dropped from **100% → 75% → 60%**. Code Mode scanned every page deterministically inside Monty and kept **100% recall & 100% precision** across all slices.
+3. **7.3× Faster at 40 Pages:** Code Mode finished in **38.46s** vs. **281.05s** (~4m41s) for Plain MCP (**-86.3%** latency).
+
+### Exact Python Script Written by `qwen3.5:4b-mtp-q4_K_M` (40-Page Run)
+
+```python
+pages = list_pages(offset=0, limit=40)["pages"]
+hits = []
+for p in pages:
+    body = get_page(p["page_id"])["body"]
+    if any(term.lower() in body.lower() for term in ["sovereign", "souverain", "souveraine"]):
+        body_lower = body.lower()
+        for term in ["sovereign", "souverain", "souveraine"]:
+            if term.lower() in body_lower:
+                idx = body_lower.find(term.lower())
+                start = max(0, idx - 50)
+                end = min(len(body), idx + len(term) + 50)
+                excerpt = body[start:end]
+                hits.append({"page_id": p["page_id"], "excerpt": excerpt})
+                break
+
+seen_pages = set()
+unique_hits = []
+for h in hits:
+    if h["page_id"] not in seen_pages:
+        seen_pages.add(h["page_id"])
+        unique_hits.append(h)
+
+unique_hits.sort(key=lambda x: x["page_id"])
+return unique_hits
+```
+
+> **Engineering Nuance:** Plain MCP lets the LLM read every page semantically, whereas Code Mode executes deterministic Python filtering inside Monty. In production, use Code Mode to **cheaply batch, filter, and narrow large corpora down to a shortlist**, reserving the LLM's context window for synthesis and reasoning.
+
+---
+
+## Why Pydantic Monty (Instead of `exec()` or Docker)?
+
+| Approach | Startup Speed | Isolation | Exposing MCP Host Functions |
+| :--- | :--- | :--- | :--- |
+| Raw `exec()` | Instant | Unsafe (easy sandbox escapes) | Trivial |
+| Docker / MicroVM | Heavy (100ms–2s+) | Strong OS isolation | Extra IPC/HTTP bridge |
+| **Pydantic Monty** | **Sub-millisecond** | **Rust interpreter sandbox + `ResourceLimits`** | **Native `external_lookup` callbacks** |
+
+[`MontyCodeRunner`](src/codemode_demo/codemode_server.py) enforces strict `ResourceLimits` (`max_feed_duration_secs`, `max_memory`, `max_recursion_depth`, `max_suspensions`) and is verified offline in [`tests/test_sandbox_safety.py`](tests/test_sandbox_safety.py) against `os` imports, `open('/etc/passwd')`, infinite loops, and memory bombs.
+
+---
+
+## Quickstart
+
+### 0. Prerequisites
+- Python `>= 3.11` and [`uv`](https://docs.astral.sh/uv/)
+- Optional for live runs: [Ollama](https://ollama.com/) (`ollama pull qwen3.5:4b-mtp-q4_K_M`) or any OpenAI-compatible API key
+
+```bash
+git clone https://github.com/hadil-BESBES/mcp-code-mode-demo.git
+cd mcp-code-mode-demo
+uv sync
+```
+
+### 1. Instant Zero-LLM Replay (Watch Live Context Window Bars)
+
+```bash
+uv run codemode-bench --replay results/scaling.json
+```
+
+### 2. Run on the Built-In Synthetic Corpus (Zero Downloads)
+
+```bash
+# Generates 300 deterministic engineering pages in data/synthetic.db
+uv run codemode-ingest --synthetic
+
+# Compare Plain MCP vs. Code Mode live on the first 10 pages
+uv run codemode-bench --db data/synthetic.db --pages 10
+```
+
+### 3. Run on Your Own PDF Folder
+
+```bash
+uv run codemode-ingest --pdf-dir /path/to/your/pdfs --db data/docs.db
+uv run codemode-bench --db data/docs.db --pages 10 --keyword "sovereign,souverain,souveraine"
+```
+
+### 4. Scaling Sweep & Chart Generation
+
+```bash
+uv run codemode-bench --db data/docs.db --num-ctx 49152 --pages 10,20,40 --keyword "sovereign,souverain,souveraine" --out results/scaling.json
+uv run codemode-chart results/scaling.json --out results/scaling_chart.png --svg results/scaling_chart.svg
+```
+
+### 5. Use with OpenAI-Compatible Endpoints (BYOK)
+
+```bash
+export OPENAI_API_KEY="your-key"
+export OPENAI_BASE_URL="https://api.openai.com/v1"  # optional
+uv run codemode-bench --provider openai --model gpt-4o-mini --db data/synthetic.db --pages 20
+```
+
+---
+
+## Connect to Claude Desktop, Cursor, or Any MCP Client
+
+Point your MCP client at either server over stdio (using `uv run`):
+
+```json
+{
+  "mcpServers": {
+    "docs-plain": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/mcp-code-mode-demo", "codemode-plain-server", "--db", "data/synthetic.db"]
+    },
+    "docs-codemode": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/mcp-code-mode-demo", "codemode-server", "--db", "data/synthetic.db"]
+    }
+  }
+}
+```
+
+---
+
+## Project Structure
+
+```text
+├── agent.md                  # Repository engineering standards & agent guidelines
+├── pyproject.toml            # uv dependencies, Ruff/Black config, CLI scripts
+├── .pre-commit-config.yaml   # Hygiene hooks + betterleaks secret scanning
+├── .github/workflows/ci.yml  # GitHub Actions CI (compliance, lint, secret scan, pytest)
+├── src/codemode_demo/
+│   ├── models.py             # Pydantic v2 schemas & telemetry models
+│   ├── dataset.py            # SQLite DocumentStore, PyMuPDF ingester, synthetic generator
+│   ├── tools.py              # Shared DocumentTools facade (identical for both servers)
+│   ├── plain_server.py       # Mode A: Plain FastMCP server
+│   ├── codemode_server.py    # Mode B: Code Mode FastMCP gateway + MontyCodeRunner
+│   ├── agent.py              # Async MCPAgent, OllamaBackend, OpenAICompatBackend
+│   ├── benchmark.py          # Live streaming CLI benchmark & --replay viewer
+│   └── chart.py              # Dual-panel SVG/PNG scaling chart generator
+├── results/                  # Saved scaling report (scaling.json) & charts (PNG/SVG)
+└── tests/                    # Offline pytest suite (dataset, servers, Monty safety, agent, repo)
+```
+
+---
+
+## Development & CI Checks
+
+See [`agent.md`](agent.md) for architecture and GitOps conventions. Run all local checks before committing:
+
+```bash
+uv run black --check .
+uv run ruff check .
+uv run pytest -v
+betterleaks dir . -v
+```
+
+Licensed under the [MIT License](LICENSE).

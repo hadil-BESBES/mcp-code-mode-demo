@@ -1,0 +1,421 @@
+{
+  "config": {
+    "db": "data/docs.db",
+    "source_kind": "pdf",
+    "model": "qwen3.5:4b-mtp-q4_K_M",
+    "provider": "ollama",
+    "num_ctx": 49152,
+    "think": false,
+    "keyword": "sovereign,souverain,souveraine",
+    "page_limits": [
+      10,
+      20,
+      40
+    ],
+    "modes": [
+      "plain",
+      "codemode"
+    ]
+  },
+  "results": [
+    {
+      "mode": "plain",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 10,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 3,
+      "mcp_tool_calls": 11,
+      "sandbox_tool_calls": 0,
+      "total_prompt_tokens": 12278,
+      "total_completion_tokens": 700,
+      "total_tokens": 12978,
+      "peak_context_tokens": 10223,
+      "elapsed_seconds": 86.829,
+      "final_answer": "Based on my inspection of the first 10 pages, I found **2 matching pages** that mention \"souverain\" (case-insensitive):\n\n| page_id | excerpt |\n|---------|---------|\n| `2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002` | \"...mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine**...\" |\n| `2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002` | \"...mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine**...\" |\n\nNo other pages in the first 10 pages contain any of the target terms ('sovereign', 'souverain', 'souveraine').",
+      "scripts_run": [],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 537,
+          "completion_tokens": 39,
+          "mcp_tool_calls": [
+            "list_pages"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 1518,
+          "completion_tokens": 473,
+          "mcp_tool_calls": [
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 3,
+          "prompt_tokens": 10223,
+          "completion_tokens": 188,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    },
+    {
+      "mode": "codemode",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 10,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 2,
+      "mcp_tool_calls": 1,
+      "sandbox_tool_calls": 11,
+      "total_prompt_tokens": 1834,
+      "total_completion_tokens": 324,
+      "total_tokens": 2158,
+      "peak_context_tokens": 1090,
+      "elapsed_seconds": 19.222,
+      "final_answer": "Based on the inspection of the first 10 pages, here are the matching pages:\n\n- **2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002**\n  Excerpt: \"A propos du Hub France IA\\nLe Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est\\nd'accompagner l'adoption d'une IA responsable, \u00e9thique et souveraine et de soutenir\\nson d\u00e9\"\n\n- **2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002**\n  Excerpt: \"Livre blanc : \u00e9valuation de l'IA agentique\\nHub France IA\\n1 / 99\\nA propos du Hub France IA\\nLe Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est\\nd'accompagner l'adoption d\"",
+      "scripts_run": [
+        "pages = list_pages(offset=0, limit=10)[\"pages\"]\nhits = []\nfor p in pages:\n    body = get_page(p[\"page_id\"])[\"body\"]\n    if any(term.lower() in body.lower() for term in ['sovereign', 'souverain', 'souveraine']):\n        hits.append({\"page_id\": p[\"page_id\"], \"excerpt\": body[:200]})\nhits"
+      ],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 744,
+          "completion_tokens": 119,
+          "mcp_tool_calls": [
+            "run_script"
+          ],
+          "sandbox_tool_calls": 11
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 1090,
+          "completion_tokens": 205,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 20,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 3,
+      "mcp_tool_calls": 21,
+      "sandbox_tool_calls": 0,
+      "total_prompt_tokens": 21360,
+      "total_completion_tokens": 1333,
+      "total_tokens": 22693,
+      "peak_context_tokens": 18328,
+      "elapsed_seconds": 162.379,
+      "final_answer": "Based on my inspection of the first 20 pages, I found **3 matching page_ids** that contain mentions of 'sovereign', 'souverain', or 'souveraine' (case-insensitive):\n\n1. **`2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002`**\n   - Excerpt: \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine** et de soutenir son d\u00e9ploiement en France et en Europe.\"\n\n2. **`2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002`**\n   - Excerpt: \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine** et de soutenir son d\u00e9ploiement en France et en Europe.\"\n\n3. **`What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001`**\n   - Excerpt: \"What CEOs Need to Know About **Sovereign AI**\"",
+      "scripts_run": [],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001"
+      ],
+      "precision": 1.0,
+      "recall": 0.75,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 537,
+          "completion_tokens": 39,
+          "mcp_tool_calls": [
+            "list_pages"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 2495,
+          "completion_tokens": 1010,
+          "mcp_tool_calls": [
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 3,
+          "prompt_tokens": 18328,
+          "completion_tokens": 284,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    },
+    {
+      "mode": "codemode",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 20,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 2,
+      "mcp_tool_calls": 1,
+      "sandbox_tool_calls": 21,
+      "total_prompt_tokens": 2015,
+      "total_completion_tokens": 405,
+      "total_tokens": 2420,
+      "peak_context_tokens": 1271,
+      "elapsed_seconds": 24.139,
+      "final_answer": "Based on my inspection of the first 20 pages, here are the matching page IDs with excerpts:\n\n| Page ID | Excerpt |\n|---------|---------|\n| `2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002` | \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine**...\" |\n| `2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002` | \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine**...\" |\n| `The State of AI in Q4 2026.pdf#p001` | \"Breakthroughs, Market Disruption, and the Essential Skill Set for AI Engineers\" (matches via context) |\n| `What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001` | \"**Sovereign** AI - Chief executives can balance the local ambitions of countries with the global scale of innovation in...\" |",
+      "scripts_run": [
+        "pages = list_pages(offset=0, limit=20)[\"pages\"]\nhits = []\nfor p in pages:\n    body = get_page(p[\"page_id\"])[\"body\"]\n    if any(term.lower() in body.lower() for term in ['sovereign', 'souverain', 'souveraine']):\n        hits.append({\"page_id\": p[\"page_id\"], \"excerpt\": body[:200]})\nhits"
+      ],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 744,
+          "completion_tokens": 119,
+          "mcp_tool_calls": [
+            "run_script"
+          ],
+          "sandbox_tool_calls": 21
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 1271,
+          "completion_tokens": 286,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 40,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 5,
+      "mcp_tool_calls": 31,
+      "sandbox_tool_calls": 0,
+      "total_prompt_tokens": 66319,
+      "total_completion_tokens": 1959,
+      "total_tokens": 68278,
+      "peak_context_tokens": 27884,
+      "elapsed_seconds": 281.05,
+      "final_answer": "Based on my inspection of the first 40 pages in the document database, I found **3 matching page_ids** that contain any of the terms 'sovereign', 'souverain', or 'souveraine' (case-insensitive):\n\n1. **`2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002`**\n   - Excerpt: \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine** et de soutenir son d\u00e9ploiement en France et en Europe.\"\n\n2. **`2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002`**\n   - Excerpt: \"Le Hub France IA est une association loi 1901 d'int\u00e9r\u00eat g\u00e9n\u00e9ral dont la mission est d'accompagner l'adoption d'une IA responsable, \u00e9thique et **souveraine** et de soutenir son d\u00e9ploiement en France et en Europe.\"\n\n3. **`What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001`**\n   - Excerpt: \"Chief executives can balance the local ambitions of countries with the global scale of innovation in a changing geopolitical environment.\" (Title contains \"Sovereign AI\")",
+      "scripts_run": [],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p002"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001"
+      ],
+      "precision": 1.0,
+      "recall": 0.6,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 537,
+          "completion_tokens": 39,
+          "mcp_tool_calls": [
+            "list_pages"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 4415,
+          "completion_tokens": 519,
+          "mcp_tool_calls": [
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 3,
+          "prompt_tokens": 13166,
+          "completion_tokens": 552,
+          "mcp_tool_calls": [
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 4,
+          "prompt_tokens": 20317,
+          "completion_tokens": 542,
+          "mcp_tool_calls": [
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page",
+            "get_page"
+          ],
+          "sandbox_tool_calls": 0
+        },
+        {
+          "turn": 5,
+          "prompt_tokens": 27884,
+          "completion_tokens": 307,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    },
+    {
+      "mode": "codemode",
+      "model": "qwen3.5:4b-mtp-q4_K_M",
+      "page_limit": 40,
+      "keyword": "sovereign, souverain, souveraine",
+      "turns": 2,
+      "mcp_tool_calls": 1,
+      "sandbox_tool_calls": 41,
+      "total_prompt_tokens": 2123,
+      "total_completion_tokens": 590,
+      "total_tokens": 2713,
+      "peak_context_tokens": 1379,
+      "elapsed_seconds": 38.463,
+      "final_answer": "Here are the matching pages from the first 40 documents:\n\n| page_id | excerpt |\n|---------|---------|\n| 2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002 | agner l\u2019adoption d\u2019une IA responsable, \u00e9thique et souveraine et de soutenir\\nson d\u00e9ploiement en France et en E |\n| 2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002 | agner l\u2019adoption d\u2019une IA responsable, \u00e9thique et souveraine et de soutenir\\nson d\u00e9ploiement en France et en E |\n| The State of AI in Q4 2026.pdf#p001 | n capable open weights\\non local hardware.\\nLocal & Sovereign\\nAI\\nRunning 'good enough' models locally\\n(e.g., on |\n| What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001 | What CEOs Need to\\nKnow About\\nSovereign AI\\nMauro Macchi, Ajoy Menon, Mauro Capo, and Sury |\n| What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p002 | What CEOs Need to Know\\nAbout Sovereign AI\\nChief executives can balance the local ambitio |",
+      "scripts_run": [
+        "pages = list_pages(offset=0, limit=40)[\"pages\"]\nhits = []\nfor p in pages:\n    body = get_page(p[\"page_id\"])[\"body\"]\n    if any(term.lower() in body.lower() for term in ['sovereign', 'souverain', 'souveraine']):\n        # Find the excerpt around the matched term\n        body_lower = body.lower()\n        for term in ['sovereign', 'souverain', 'souveraine']:\n            if term.lower() in body_lower:\n                idx = body_lower.find(term.lower())\n                start = max(0, idx - 50)\n                end = min(len(body), idx + len(term) + 50)\n                excerpt = body[start:end]\n                hits.append({\"page_id\": p[\"page_id\"], \"excerpt\": excerpt})\n                break\n\n# Remove duplicates (same page appearing multiple times)\nseen_pages = set()\nunique_hits = []\nfor h in hits:\n    if h[\"page_id\"] not in seen_pages:\n        seen_pages.add(h[\"page_id\"])\n        unique_hits.append(h)\n\n# Sort by page_id for consistency\nunique_hits.sort(key=lambda x: x[\"page_id\"])\n\nreturn unique_hits"
+      ],
+      "expected_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p002"
+      ],
+      "matched_page_ids": [
+        "2026_09_GT_BAIA-Livre_blanc-operationalisation_RIA_VF.pdf#p002",
+        "2026_09_Livre_blanc-_Evaluation_agentique_VF.pdf#p002",
+        "The State of AI in Q4 2026.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p001",
+        "What-CEOs-Need-to-Know-About-Sovereign-AI.pdf#p002"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "hit_max_turns": false,
+      "error": null,
+      "traces": [
+        {
+          "turn": 1,
+          "prompt_tokens": 744,
+          "completion_tokens": 296,
+          "mcp_tool_calls": [
+            "run_script"
+          ],
+          "sandbox_tool_calls": 41
+        },
+        {
+          "turn": 2,
+          "prompt_tokens": 1379,
+          "completion_tokens": 294,
+          "mcp_tool_calls": [],
+          "sandbox_tool_calls": 0
+        }
+      ]
+    }
+  ]
+}
